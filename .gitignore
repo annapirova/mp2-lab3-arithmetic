@@ -3,6 +3,7 @@
 *.lo
 *.o
 *.obj
+token
 
 # Precompiled Headers
 *.gch

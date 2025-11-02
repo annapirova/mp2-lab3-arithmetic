@@ -1,5 +1,6 @@
 #include <stack.h>
 #include <arithmetic.h>
+#include <some_functions.h>
 #include <cctype>
 #include <cmath>
 #include <iostream>
@@ -322,7 +323,13 @@ double TArithmeticExpression::Calculate(const map<string, double>& values) {
 			stack.Pop();
 
 			if (l.token == "sin")
-				result = argument * 2;
+				result = Taylor(argument, 30, FirstSin, JumpSin, NextSin);
+
+			else if (l.token == "cos")
+				result = Taylor(argument, 30, FirstCos, JumpCos, NextCos);
+
+			else if (l.token == "exp")
+				result = Taylor(argument, 30, FirstExp, JumpExp, NextExp);
 
 			else if (l.token == "sqrt")
 				result = sqrt(argument);
