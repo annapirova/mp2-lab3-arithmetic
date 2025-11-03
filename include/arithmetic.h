@@ -20,6 +20,6 @@ public:
 	string GetInfix() const;
 	vector<Lexeme> GetPostfix() const;
 	vector<string> GetOperands() const;
-	vector<string> GetErrors() const;
+	vector<string> GetSyntaxErrors() const;
 	double Calculate(const map<string, double>& values);
 };

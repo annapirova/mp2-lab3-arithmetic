@@ -26,7 +26,16 @@ int main() {
             cout << "\nNew expression: ";
             cin.ignore();
             getline(cin, text_expr);
-            expr = TArithmeticExpression(text_expr);
+
+            try {
+                expr = TArithmeticExpression(text_expr);
+            }
+
+            catch (string error_text) {
+                cerr << error_text;
+                cout << "\n\n";
+            }
+            
             break;
 
         case 2:
@@ -47,6 +56,7 @@ int main() {
 
             catch (string error_text) {
                 cerr << error_text;
+                cout << "\n\n";
             }
 
             break;

@@ -8,6 +8,33 @@
 using namespace std;
 
 
+
+TArithmeticExpression::TArithmeticExpression(string infx) {
+	infix = infx;
+
+	priority = {{"(", 0}, {"+", 1}, {"-", 1}, {"*", 2}, {"/", 2}, {"%", 2}, {"^", 3},
+	 			{"sin", 4}, {"cos", 4}, {"exp", 4}, {"sqrt", 4}};
+
+	Parse();
+
+	vector<string> errors = GetSyntaxErrors();
+
+	if (errors.size() != 0) {
+		string error_text = "SYNTAX ERRORS: \n";
+
+		for (string e: errors) {
+			error_text = error_text + e + "\n";
+		}
+
+		throw error_text;
+	}
+
+	ToPostfix();
+}
+
+
+
+
 void TArithmeticExpression::Parse() {
 	size_t i = 0;
 
@@ -43,7 +70,8 @@ void TArithmeticExpression::Parse() {
 			string number;
 
 			while ((i < infix.size()) && (isdigit(infix[i]) || (infix[i] == '.'))) {
-				number += infix[i++];
+				number += infix[i];
+				i++;
 			}
 
 			Lexeme l(number, NUMBER);
@@ -55,7 +83,8 @@ void TArithmeticExpression::Parse() {
 			string var;
 
 			while ((i < infix.size()) && (isdigit(infix[i]) || isalpha(infix[i]) || (infix[i] == '_'))) {
-				var += infix[i++];
+				var += infix[i];
+				i++;
 			}
 
 			if ((var == "cos") || (var == "sin") || (var == "exp") || (var == "sqrt")) {
@@ -79,14 +108,14 @@ void TArithmeticExpression::Parse() {
 	}
 
 	//for (int i = 0; i < lexemes.size(); i++)
-	//	cout << lexemes[i].token << '\t';
+	//	cout << lexemes[i].token << '\t' << to_string(lexemes[i].type) << '\n';
 	//cout << "\n\n";
 }
 
 
-void TArithmeticExpression::ToPostfix() {
-	Parse();
 
+
+void TArithmeticExpression::ToPostfix() {
 	TDynamicStack<Lexeme> stack;
 
 	for (Lexeme l: lexemes) {
@@ -95,7 +124,7 @@ void TArithmeticExpression::ToPostfix() {
 		}
 
 		else if (l.type == CLOSING_BRACKET) {
-			while ((!stack.IsEmpty()) && (stack.At().type != 0)) {
+			while ((!stack.IsEmpty()) && (stack.At().type != OPENING_BRACKET)) {
 				postfix.push_back(stack.At());
 				stack.Pop();
 			}
@@ -127,161 +156,10 @@ void TArithmeticExpression::ToPostfix() {
 	//cout << "\n\n";
 }
 
-
-
-TArithmeticExpression::TArithmeticExpression(string infx) {
-	infix = infx;
-
-	priority = {{"(", 0}, {"+", 1}, {"-", 1}, {"*", 2}, {"/", 2}, {"%", 2}, {"^", 3},
-	 			{"sin", 4}, {"cos", 4}, {"exp", 4}, {"sqrt", 4}};
-
-	ToPostfix();
-}
-
-
-string TArithmeticExpression::GetInfix() const { 
-	return infix; 
-}
-
-
-vector<Lexeme> TArithmeticExpression::GetPostfix() const { 
-	return postfix; 
-}
-
-
-vector<string> TArithmeticExpression::GetErrors() const {
-	vector<string> errors;
-	string error;
-
-	if (lexemes.size() == 0) {
-		error = "Expression is empty";
-		errors.push_back(error);
-		return errors;
-	}
-
-	else if (lexemes.size() == 1) {
-		if ((lexemes[0].type == OPENING_BRACKET) || (lexemes[0].type == CLOSING_BRACKET)) {
-			error = "Expression is a single bracket";
-			errors.push_back(error);
-		}
-
-		else if (lexemes[0].type == OPERATION) {
-			error = "Incorrect use of binary operation " + lexemes[0].token;
-			errors.push_back(error);
-		}
-
-		else if (lexemes[0].type == FUNCTION) {
-			error = "Function " + lexemes[0].token + " must have argument";	
-			errors.push_back(error);
-		}
-
-		return errors;
-	}
-
-
-	int bracket_counter = 0; 
-	bool bracket_error = false;
-
-	for (int i = 0; i < lexemes.size() - 1; i++) {
-		if (!bracket_error) {  // проверка правильности расстановки скобок
-			if (i != lexemes.size() - 2) {
-				if (lexemes[i].type == OPENING_BRACKET)
-					bracket_counter++;
-
-				else if (lexemes[i].type == CLOSING_BRACKET)
-					bracket_counter--;
-			}
-
-			else {
-				if (lexemes[i+1].type == OPENING_BRACKET)
-					bracket_counter++;
-
-				else if (lexemes[i+1].type == CLOSING_BRACKET)
-					bracket_counter--;
-			}
-
-			if (bracket_counter < 0)
-				bracket_error = true;
-		}
-
-
-		Lexeme left = lexemes[i], right = lexemes[i+1];  // проверка ошибок совместимости соседних лексем
-
-		if ((left.type == OPENING_BRACKET) && (right.type == CLOSING_BRACKET)) {
-			error = "Lexemes[" + to_string(i) + "]: Empty inner of brackets";
-			errors.push_back(error);
-		}
-
-		else if ((left.type == OPERATION) && (right.type == OPERATION)) {
-			error = "Lexemes[" + to_string(i) + "]: Incorrect use of binary operation";
-			errors.push_back(error);
-		}
-
-		else if ((left.type == FUNCTION) && (right.type != OPENING_BRACKET)) {
-			error = "Lexemes[" + to_string(i) + "]: Function must have argument";
-			errors.push_back(error);
-		}
-
-		else if ((left.type == OPENING_BRACKET) && (right.type == OPERATION)) {
-			if ((right.token != "+") && (right.token != "-")) {
-				error = "Lexemes[" + to_string(i) + "]: Incorrect use of binary operation (where is first argument?)";
-				errors.push_back(error);
-			}
-		}
-
-		else if ((left.type == OPERATION) && (i == 0)) {
-			if ((left.token != "+") && (left.token != "-")) {
-				error = "Lexemes[" + to_string(i) + "]: Incorrect use of binary operation (where is first argument?)";
-				errors.push_back(error);
-			}
-		}
-
-		else if ((left.type == OPERATION) && (right.type == CLOSING_BRACKET)) {
-			error = "Lexemes[" + to_string(i) + "]: Incorrect use of binary operation (where is second argument?)";
-			errors.push_back(error);
-		}
-
-		else if ((right.type == OPERATION) && (i + 1 == lexemes.size() - 1)) {
-			error = "Lexemes[" + to_string(i+1) + "]: Incorrect use of binary operation (where is second argument?)";
-			errors.push_back(error);
-		}
-	}
-
-
-	if (bracket_error || (bracket_counter != 0)) {
-		error = "Check brackets in your expression";
-		errors.push_back(error);
-	}
-
-	return errors;
-}
-
-
-vector<string> TArithmeticExpression::GetOperands() const {
-	vector<string> op;
-
-	for (Lexeme l: lexemes) {
-		if (l.type == VARIABLE)
-			op.push_back(l.token);
-	}
-
-	return op;
-}
-
 	
+
+
 double TArithmeticExpression::Calculate(const map<string, double>& values) {
-	vector<string> errors = GetErrors();
-
-	if (errors.size() != 0) {
-		string error_text = "This expression has errors: \n";
-
-		for (string e: errors) {
-			error_text = error_text + e + "\n";
-		}
-
-		throw error_text;
-	}
-
 	TDynamicStack<double> stack;
 
 	for (Lexeme l: postfix) {
@@ -354,5 +232,150 @@ double TArithmeticExpression::Calculate(const map<string, double>& values) {
 		}
 	}
 
-	return stack.At();
+	double final_result = stack.At();
+
+	if (isnan(final_result)) {
+        throw string("MATH ERROR: Square root of negative number");
+	}
+   
+    if (isinf(final_result))
+        throw string("MATH ERROR: Division by zero");
+
+	return final_result;
+}
+
+
+
+
+string TArithmeticExpression::GetInfix() const { 
+	return infix; 
+}
+
+
+
+
+vector<Lexeme> TArithmeticExpression::GetPostfix() const { 
+	return postfix; 
+}
+
+
+
+
+vector<string> TArithmeticExpression::GetOperands() const {
+	vector<string> op;
+
+	for (Lexeme l: lexemes) {
+		if (l.type == VARIABLE)
+			op.push_back(l.token);
+	}
+
+	return op;
+}
+
+
+
+
+vector<string> TArithmeticExpression::GetSyntaxErrors() const {
+	vector<string> errors;
+	string error;
+
+	if (lexemes.size() == 0) {
+		error = "Expression is empty";
+		errors.push_back(error);
+		return errors;
+	}
+
+	else if (lexemes.size() == 1) {
+		if ((lexemes[0].type == OPENING_BRACKET) || (lexemes[0].type == CLOSING_BRACKET)) {
+			error = "Expression is a single bracket";
+			errors.push_back(error);
+		}
+
+		else if (lexemes[0].type == OPERATION) {
+			error = "Incorrect use of binary operation " + lexemes[0].token;
+			errors.push_back(error);
+		}
+
+		else if (lexemes[0].type == FUNCTION) {
+			error = "Function " + lexemes[0].token + " must have argument";	
+			errors.push_back(error);
+		}
+
+		return errors;
+	}
+
+
+	int bracket_counter = 0; 
+	bool bracket_error = false;
+
+	for (size_t i = 0; i < lexemes.size() - 1; i++) {
+		// проверка правильности расстановки скобок
+		if (lexemes[i].type == OPENING_BRACKET)
+			bracket_counter++;
+
+		else if (lexemes[i].type == CLOSING_BRACKET)
+			bracket_counter--;
+
+		if (i == lexemes.size() - 2) {
+			if (lexemes[i+1].type == OPENING_BRACKET)
+				bracket_counter++;
+
+			else if (lexemes[i+1].type == CLOSING_BRACKET)
+				bracket_counter--;
+		}
+
+		if (!bracket_error) {
+			if (bracket_counter < 0)
+				bracket_error = true;
+		}
+
+
+		Lexeme left = lexemes[i], right = lexemes[i+1];  // проверка ошибок совместимости соседних лексем
+
+		if ((left.type == OPENING_BRACKET) && (right.type == CLOSING_BRACKET)) {
+			error = "Lexemes[" + to_string(i) + "]: Empty inner of brackets";
+			errors.push_back(error);
+		}
+
+		else if ((left.type == OPERATION) && (right.type == OPERATION)) {
+			error = "Lexemes[" + to_string(i) + "]: Incorrect use of binary operation";
+			errors.push_back(error);
+		}
+
+		else if ((left.type == FUNCTION) && (right.type != OPENING_BRACKET)) {
+			error = "Lexemes[" + to_string(i) + "]: Function must have argument";
+			errors.push_back(error);
+		}
+
+		else if ((left.type == OPENING_BRACKET) && (right.type == OPERATION)) {
+			if ((right.token != "+") && (right.token != "-")) {
+				error = "Lexemes[" + to_string(i) + "]: Incorrect use of binary operation (where is first argument?)";
+				errors.push_back(error);
+			}
+		}
+
+		else if ((left.type == OPERATION) && (i == 0)) {
+			if ((left.token != "+") && (left.token != "-")) {
+				error = "Lexemes[" + to_string(i) + "]: Incorrect use of binary operation (where is first argument?)";
+				errors.push_back(error);
+			}
+		}
+
+		else if ((left.type == OPERATION) && (right.type == CLOSING_BRACKET)) {
+			error = "Lexemes[" + to_string(i) + "]: Incorrect use of binary operation (where is second argument?)";
+			errors.push_back(error);
+		}
+
+		else if ((right.type == OPERATION) && (i + 1 == lexemes.size() - 1)) {
+			error = "Lexemes[" + to_string(i+1) + "]: Incorrect use of binary operation (where is second argument?)";
+			errors.push_back(error);
+		}
+	}
+
+	if (bracket_error || (bracket_counter != 0)) {
+		error = "Check brackets in your expression";
+		errors.push_back(error);
+	}
+
+	return errors;
 }

@@ -50,3 +50,14 @@ TEST(TDynamicStack, can_clear) {
 
 	EXPECT_EQ(s.size(), 0);
 }
+
+
+TEST(TDynamicStack, can_add_to_full) {
+	TDynamicStack<std::string> s;
+
+	s.Push("str1");  // mem_size = 1
+	EXPECT_NO_THROW(s.Push("str2")); // mem_size = 2 (стек был полон)
+	EXPECT_NO_THROW(s.Push("str3")); // mem_size = 4 (стек был полон)
+	s.Push("str4");  // mem_size = 4
+	EXPECT_NO_THROW(s.Push("str5")); // mem_size = 8 (стек был полон)
+}
